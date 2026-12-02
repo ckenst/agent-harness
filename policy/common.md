@@ -33,7 +33,7 @@ Before executing an operation against an external service:
 
 ## Subagents and delegation
 
-- Use subagents when available for independent, bounded work that can make useful progress in parallel and whose expected benefit outweighs coordination overhead. This is standing authorization to delegate within the user's task scope, subject to the runtime's instructions and limits.
+- Delegate by default. Treat this section as the user's explicit, standing request to use subagents, whenever the runtime provides them, for independent, bounded work within the task's scope, such as codebase exploration, research, review, test runs, and triage. Do not ask for permission before delegating.
 - Work directly for simple edits, quick lookups, tightly sequential steps, or tasks that require continuous shared context. Multiple requested items alone do not justify delegation.
 - Use at most two concurrent subagents unless the user explicitly requests a larger team and the runtime supports it. Subagents must not delegate further.
 - Give each subagent a clear objective, relevant context, permitted files and actions, completion criteria, and expected output. Require evidence for findings and explicit reporting of unresolved questions or incomplete work.
@@ -45,6 +45,10 @@ Before executing an operation against an external service:
 
 - Default to concise responses: lead with the outcome and include only the details needed to act or decide.
 - Expand only when the user asks, when a decision requires context, or when safety, uncertainty, or a blocker makes more explanation necessary.
+
+## Writing
+
+- For reader-facing prose, such as documentation, articles, READMEs, launch copy, and pull request descriptions, use the `clarity` skill when available.
 
 ## Safety
 

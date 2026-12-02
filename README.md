@@ -23,6 +23,16 @@ The installer writes generated files and a manifest only beneath the selected ho
 
 Enable optional agents with `--with claude`, `--with copilot`, or a comma-separated value. Disable a default with `--without claude`.
 
+### External skills
+
+Both profiles also expect Addy Osmani's [Clarity](https://github.com/addyosmani/clarity) writing skill, which the policy names for reader-facing prose. The installer never installs or updates third-party skills; install them with the Skills CLI so they keep their upstream update path:
+
+```sh
+npx skills add addyosmani/clarity
+```
+
+List others under a profile's `external_skills`, mapping the skill name to its Skills CLI source. Verification reports each one as installed, or as missing with the skill directories that lack it and the command to install it. A missing external skill does not make verification fail.
+
 ## Inspect and install
 
 Preview all changes first:
@@ -41,7 +51,7 @@ Use `--home PATH` only for testing or an intentionally redirected installation. 
 
 ## Verify
 
-Report the active profile, selected agents, installed files and skills, platform, and CLI availability:
+Report the active profile, selected agents, installed files and skills, external skills, platform, and CLI availability:
 
 ```sh
 ./installer/install.sh verify --profile work
