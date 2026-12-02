@@ -93,6 +93,21 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("Default to concise responses", instructions)
         self.assertIn("Expand only when the user asks", instructions)
 
+    def test_common_policy_requests_subagent_delegation_by_default_for_every_agent(self):
+        plan = harness.build_plan(
+            ROOT, self.options("home", with_agents=["claude,copilot"])
+        )
+
+        for agent in harness.AGENT_ORDER:
+            instructions = plan.files[self.home / harness.INSTRUCTION_TARGETS[agent]].decode()
+
+            with self.subTest(agent=agent):
+                self.assertIn("Delegate by default", instructions)
+                self.assertIn("explicit, standing request to use subagents", instructions)
+                self.assertIn("Do not ask for permission before delegating", instructions)
+                self.assertNotIn("subject to the runtime's instructions and limits", instructions)
+                self.assertIn("Delegation does not expand authorization", instructions)
+
     def test_common_policy_requires_explicit_authorization_for_remote_git_actions(self):
         plan = harness.build_plan(ROOT, self.options("home"))
         instructions = plan.files[self.home / ".codex" / "AGENTS.md"].decode()
