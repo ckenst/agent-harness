@@ -3,5 +3,6 @@
   "default_agents": ["codex", "claude"],
   "optional_agents": ["copilot"],
   "policies": ["common.md", "work.md"],
-  "skill_groups": ["common", "work"]
+  "skill_groups": ["common", "work"],
+  "external_skills": {"clarity": "addyosmani/clarity"}
 }

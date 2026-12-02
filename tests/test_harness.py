@@ -108,6 +108,69 @@ class HarnessTests(unittest.TestCase):
                 self.assertNotIn("subject to the runtime's instructions and limits", instructions)
                 self.assertIn("Delegation does not expand authorization", instructions)
 
+    def test_common_policy_prefers_clarity_for_reader_facing_prose_for_every_agent(self):
+        plan = harness.build_plan(
+            ROOT, self.options("home", with_agents=["claude,copilot"])
+        )
+
+        for agent in harness.AGENT_ORDER:
+            instructions = plan.files[self.home / harness.INSTRUCTION_TARGETS[agent]].decode()
+
+            with self.subTest(agent=agent):
+                self.assertIn("For reader-facing prose", instructions)
+                self.assertIn("use the `clarity` skill when available", instructions)
+
+    def test_profiles_expect_clarity_without_the_installer_managing_it(self):
+        for profile in ("home", "work"):
+            plan = harness.build_plan(ROOT, self.options(profile))
+
+            with self.subTest(profile=profile):
+                self.assertEqual(
+                    plan.external_skills,
+                    {"clarity": "npx skills add addyosmani/clarity"},
+                )
+                self.assertFalse(any("clarity" in path.parts for path in plan.files))
+
+    def test_verify_reports_missing_external_skill_with_install_command(self):
+        options = self.options("work")
+        harness.install(ROOT, options)
+        # Present for Codex only; Claude still lacks it, so it counts as missing.
+        (self.home / ".agents" / "skills" / "clarity").mkdir(parents=True)
+        (self.home / ".agents" / "skills" / "clarity" / "SKILL.md").write_text("---\nname: clarity\n---\n")
+
+        report = harness.verify(ROOT, options, which=lambda name: None)
+
+        self.assertTrue(report["ok"])
+        self.assertEqual(
+            report["external_skills"]["clarity"],
+            {
+                "status": "missing",
+                "missing": ["~/.claude/skills/clarity"],
+                "install": "npx skills add addyosmani/clarity",
+            },
+        )
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            harness.main(["verify", "--profile", "work", "--home", str(self.home)])
+        self.assertIn(
+            "external skill clarity: missing from ~/.claude/skills/clarity"
+            " (install with: npx skills add addyosmani/clarity)",
+            output.getvalue(),
+        )
+
+    def test_verify_reports_external_skill_installed_for_every_selected_agent(self):
+        options = self.options("work")
+        harness.install(ROOT, options)
+        for skills_root in (".agents/skills", ".claude/skills"):
+            skill = self.home / skills_root / "clarity"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: clarity\n---\n")
+
+        report = harness.verify(ROOT, options, which=lambda name: None)
+
+        self.assertEqual(report["external_skills"]["clarity"]["status"], "installed")
+        self.assertEqual(report["external_skills"]["clarity"]["missing"], [])
+
     def test_common_policy_requires_explicit_authorization_for_remote_git_actions(self):
         plan = harness.build_plan(ROOT, self.options("home"))
         instructions = plan.files[self.home / ".codex" / "AGENTS.md"].decode()

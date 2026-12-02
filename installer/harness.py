@@ -43,6 +43,8 @@ class Plan:
     agents: Tuple[str, ...]
     skills: Tuple[str, ...]
     files: Dict[Path, bytes]
+    # Third-party skills the profile expects but does not install: name -> install command.
+    external_skills: Dict[str, str] = dataclasses.field(default_factory=dict)
 
 
 @dataclasses.dataclass
@@ -126,6 +128,15 @@ def _instruction_content(root: Path, profile_data: Mapping[str, object], profile
     return (_markdown_header(sources, profile_name) + "# Personal Agent Instructions\n\n" + body + "\n").encode("utf-8")
 
 
+def _skill_roots(home: Path, agents: Sequence[str]) -> List[Path]:
+    roots: List[Path] = []
+    if "codex" in agents or "copilot" in agents:
+        roots.append(home / ".agents" / "skills")
+    if "claude" in agents:
+        roots.append(home / ".claude" / "skills")
+    return roots
+
+
 def build_plan(root: Path, options: Options) -> Plan:
     profile_path = root / "profiles" / f"{options.profile}.json"
     if not profile_path.is_file():
@@ -139,11 +150,7 @@ def build_plan(root: Path, options: Options) -> Plan:
     for agent in agents:
         files[options.home / INSTRUCTION_TARGETS[agent]] = instructions
     skill_names: List[str] = []
-    skill_targets: List[Path] = []
-    if "codex" in agents or "copilot" in agents:
-        skill_targets.append(options.home / ".agents" / "skills")
-    if "claude" in agents:
-        skill_targets.append(options.home / ".claude" / "skills")
+    skill_targets = _skill_roots(options.home, agents)
     for group_value in profile_data["skill_groups"]:
         group = str(group_value)
         group_root = root / "skills" / group
@@ -159,7 +166,22 @@ def build_plan(root: Path, options: Options) -> Plan:
                 content = _decorate_skill(source_file.read_bytes(), source_name, options.profile, source_file.name)
                 for target_root in skill_targets:
                     files[target_root / skill_root.name / relative] = content
-    return Plan(options.profile, agents, tuple(sorted(set(skill_names))), files)
+    external_skills = {
+        str(name): f"npx skills add {source}"
+        for name, source in dict(profile_data.get("external_skills", {})).items()
+    }
+    return Plan(options.profile, agents, tuple(sorted(set(skill_names))), files, external_skills)
+
+
+def _external_skill_report(plan: Plan, home: Path) -> Dict[str, Dict[str, object]]:
+    report: Dict[str, Dict[str, object]] = {}
+    for name, install_command in sorted(plan.external_skills.items()):
+        missing = ["~/" + _relative_to_home(skills_root / name, home)
+                   for skills_root in _skill_roots(home, plan.agents)
+                   if not (skills_root / name / "SKILL.md").is_file()]
+        report[name] = {"status": "missing" if missing else "installed",
+                        "missing": missing, "install": install_command}
+    return report
 
 
 def _is_managed(content: bytes) -> bool:
@@ -352,6 +374,7 @@ def verify(root: Path, options: Options, which: Callable[[str], Optional[str]] =
         "profile": plan.profile,
         "agents": list(plan.agents),
         "skills": list(plan.skills),
+        "external_skills": _external_skill_report(plan, options.home),
         "files": files,
         "tools": {
             "vibium": "available" if which("vibium") else "missing",
@@ -492,6 +515,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     print(f"{item['status']}: {item['path']}")
                 for name, status in report["tools"].items():
                     print(f"tool {name}: {status}")
+                for name, skill in report["external_skills"].items():
+                    if skill["status"] == "installed":
+                        print(f"external skill {name}: installed")
+                    else:
+                        print(f"external skill {name}: missing from {', '.join(skill['missing'])}"
+                              f" (install with: {skill['install']})")
             return 0 if report["ok"] else 1
         elif args.command == "uninstall":
             _print_result(uninstall(root, _options_from_args(args)))
