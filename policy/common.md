@@ -16,6 +16,7 @@ These rules apply to Git repositories with an `origin` remote, unless the user o
 ### Start
 
 - Give each task that changes files its own worktree, branch, and pull request. Keep the primary checkout on the default branch, and do not edit files or switch branches there.
+- Reuse the task's worktree, branch, and pull request for follow-up changes, such as review feedback, while the pull request is open. Start a fresh worktree and branch for unrelated work, even in the same session, and for follow-ups after the pull request closes.
 - Before the first edit, check that the session is in a linked worktree: `git rev-parse --path-format=absolute --git-dir --git-common-dir` prints two different paths. If it is not, use the runtime's worktree tool. Without one, run `git worktree add --no-track -b <branch> ../<repo>.worktrees/<branch> origin/<default>` from the primary checkout. If the runtime cannot work in that directory, ask the user to restart with `claude --worktree <task>` or `codex --worktree`.
 - Run `git fetch origin` and start from the latest `origin/<default>`. `codex --worktree` starts without a branch at the primary checkout's commit, so run `git switch --no-track -c <branch> origin/<default>` before editing.
 - Name the branch by the repository's convention, or after the task when there is none. Rename a tool-generated branch that breaks the convention before its first push.
@@ -26,6 +27,7 @@ These rules apply to Git repositories with an `origin` remote, unless the user o
 ### Finish
 
 - When the change is complete and verified, merge the latest `origin/<default>` into the task branch, rerun the relevant tests, push, and open the pull request. Do not rebase a branch that has been pushed, because updating it would require a force-push.
+- Every pull request needs the user's review before it is merged. A passing automated review does not replace it. When the user asks to merge, first report unresolved review comments, failing checks, and any commits added since their review.
 - A worktree is finished when its pull request is closed, whether or not it was merged. Remove finished worktrees when the user asks and when starting another task in the same repository.
 - Before removing one, confirm that it has no modified or untracked files, that its `.env` files match the primary checkout's, and that the pull request's final commit contains the local branch tip. If any check fails, keep the worktree and report why.
 - From the primary checkout, remove it with `git worktree remove <path>`, never with `--force`. Git deletes ignored files, including `.env` copies, without warning. Then delete the local branch with `git branch -D <branch>`; the commit check makes this safe even when the pull request was squashed or closed without merging.

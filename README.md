@@ -107,7 +107,7 @@ The two CLIs set up worktrees differently. The policy tells agents to fill in wh
 
 In each repository where you use Claude Code worktrees, add `.claude/worktrees/` to `.gitignore`. To have Claude Code copy `.env` files itself, also add a `.worktreeinclude` file like the one in this repository.
 
-Agents push the task branch and open the pull request. Merging stays with you. Once a pull request is closed, merged or not, the next task in that repository cleans up its worktree and local branch, or you can ask for the cleanup at any time. When Claude Code asks on exit, keep the worktree until its pull request is closed.
+Agents push the task branch and open the pull request. They reuse both for follow-up changes to the same task and start a fresh worktree for unrelated work. You review every pull request before it is merged. Once a pull request is closed, merged or not, the next task in that repository cleans up its worktree and local branch, or you can ask for the cleanup at any time. When Claude Code asks on exit, keep the worktree until its pull request is closed.
 
 ## Bootstrap another repository
 

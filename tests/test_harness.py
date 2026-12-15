@@ -216,6 +216,18 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn("git switch --no-track -c <branch> origin/<default>", instructions)
                 self.assertIn("Copy the primary checkout's Git-ignored `.env` files", instructions)
 
+    def test_common_policy_reuses_a_worktree_only_for_follow_up_changes_to_its_task(self):
+        for (profile, agent), instructions in self.instructions_by_profile_and_agent().items():
+            with self.subTest(profile=profile, agent=agent):
+                self.assertIn("Reuse the task's worktree, branch, and pull request for follow-up changes", instructions)
+                self.assertIn("Start a fresh worktree and branch for unrelated work, even in the same session", instructions)
+
+    def test_common_policy_requires_review_before_merging(self):
+        for (profile, agent), instructions in self.instructions_by_profile_and_agent().items():
+            with self.subTest(profile=profile, agent=agent):
+                self.assertIn("Every pull request needs the user's review before it is merged", instructions)
+                self.assertIn("A passing automated review does not replace it", instructions)
+
     def test_common_policy_removes_worktrees_safely_once_their_pull_request_closes(self):
         for (profile, agent), instructions in self.instructions_by_profile_and_agent().items():
             with self.subTest(profile=profile, agent=agent):
