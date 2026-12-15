@@ -171,14 +171,58 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(report["external_skills"]["clarity"]["status"], "installed")
         self.assertEqual(report["external_skills"]["clarity"]["missing"], [])
 
-    def test_common_policy_requires_explicit_authorization_for_remote_git_actions(self):
-        plan = harness.build_plan(ROOT, self.options("home"))
-        instructions = plan.files[self.home / ".codex" / "AGENTS.md"].decode()
+    def instructions_by_profile_and_agent(self):
+        found = {}
+        for profile in ("home", "work"):
+            plan = harness.build_plan(
+                ROOT, self.options(profile, with_agents=["claude,copilot"])
+            )
+            for agent in harness.AGENT_ORDER:
+                path = self.home / harness.INSTRUCTION_TARGETS[agent]
+                found[profile, agent] = plan.files[path].decode()
+        return found
 
-        self.assertIn("must not push commits", instructions)
-        self.assertIn("explicitly requests that specific remote action", instructions)
-        self.assertIn("requires approval unless the current user explicitly asked for that push", instructions)
-        self.assertIn("state the target remote and branch before proceeding", instructions)
+    def test_common_policy_lets_agents_push_only_their_task_branch_and_open_its_pull_request(self):
+        for (profile, agent), instructions in self.instructions_by_profile_and_agent().items():
+            with self.subTest(profile=profile, agent=agent):
+                self.assertIn("may push the current task's branch to `origin` and open its pull request without asking", instructions)
+                self.assertIn("State the target remote and branch before pushing", instructions)
+                self.assertNotIn("must not push commits", instructions)
+                self.assertNotIn("does not authorize pushing", instructions)
+
+    def test_common_policy_requires_explicit_authorization_for_other_remote_git_actions(self):
+        for (profile, agent), instructions in self.instructions_by_profile_and_agent().items():
+            with self.subTest(profile=profile, agent=agent):
+                rule = "\n".join(
+                    line for line in instructions.splitlines()
+                    if line.startswith("- Agents must not push to the default branch")
+                )
+                for action in (
+                    "force-push",
+                    "merge a pull request or enable auto-merge",
+                    "modify or delete any other remote branch or tag",
+                    "change repository remotes",
+                ):
+                    self.assertIn(action, rule)
+                self.assertIn("unless the user explicitly requests that specific remote action in the current conversation", rule)
+
+    def test_common_policy_isolates_each_editing_task_in_a_worktree(self):
+        for (profile, agent), instructions in self.instructions_by_profile_and_agent().items():
+            with self.subTest(profile=profile, agent=agent):
+                self.assertIn("its own worktree, branch, and pull request", instructions)
+                self.assertIn("Keep the primary checkout on the default branch", instructions)
+                self.assertIn("git rev-parse --path-format=absolute --git-dir --git-common-dir", instructions)
+                self.assertIn("`claude --worktree <task>` or `codex --worktree`", instructions)
+                self.assertIn("git switch --no-track -c <branch> origin/<default>", instructions)
+                self.assertIn("Copy the primary checkout's Git-ignored `.env` files", instructions)
+
+    def test_common_policy_removes_worktrees_safely_once_their_pull_request_closes(self):
+        for (profile, agent), instructions in self.instructions_by_profile_and_agent().items():
+            with self.subTest(profile=profile, agent=agent):
+                self.assertIn("finished when its pull request is closed, whether or not it was merged", instructions)
+                self.assertIn("the pull request's final commit contains the local branch tip", instructions)
+                self.assertIn("never with `--force`", instructions)
+                self.assertIn("Leave every other worktree alone", instructions)
 
     def test_common_policy_prefers_discovered_domain_native_external_service_tools(self):
         plan = harness.build_plan(ROOT, self.options("home"))

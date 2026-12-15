@@ -13,6 +13,9 @@ secrets.*.json
 .agent-harness/
 *.agent-harness-backup-*
 
+# Claude Code task worktrees
+.claude/worktrees/
+
 # Python and operating-system artifacts
 __pycache__/
 *.py[cod]

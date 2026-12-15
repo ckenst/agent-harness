@@ -70,7 +70,7 @@ The local installation manifest records the release, source Git commit, whether 
 
 Verification reports `current`, `update-available`, or `unknown`, and separately lists installed files changed or missing since installation. `update-available` means the selected deployment differs, not necessarily that its version number is higher. The fingerprint covers generated files and installer code, so changes are detected even without a version bump. A different Git commit alone does not require reinstalling identical content. Old manifests retain their file verification behavior but report an unknown release until the next successful install.
 
-After changing the harness: update `VERSION` as appropriate, run tests, review the install dry run, then install. Committing a change does not install it. The manifest's existing `version` field remains its schema version, separate from the harness release. Deployment receipts stay local and must not be committed.
+After changing the harness: update `VERSION` as appropriate, run tests, and review the install dry run. Install from `main` after the pull request merges, because every worktree installs to the same home directory. Recheck `VERSION` against `main` just before merging: two parallel pull requests can make the same bump without a Git conflict. Committing a change does not install it. The manifest's existing `version` field remains its schema version, separate from the harness release. Deployment receipts stay local and must not be committed.
 
 ## Upgrade
 
@@ -85,6 +85,29 @@ Preview removal:
 ```
 
 Then omit `--dry-run` to remove files that are still managed and byte-identical to the recorded installation. Locally modified files are preserved and reported as skipped. Backups are never deleted automatically; restore one by copying it back to its original filename after uninstalling or moving the generated file aside.
+
+## Run sessions in parallel
+
+The shared policy gives each task that changes files its own worktree, branch, and pull request, so several sessions can work in one repository without overwriting each other. Plain `claude` and `codex` sessions share the current checkout, so start each task with the CLI's worktree flag:
+
+```sh
+claude --worktree fix-login
+codex --worktree
+```
+
+The two CLIs set up worktrees differently. The policy tells agents to fill in what is missing:
+
+| | `claude --worktree <task>` | `codex --worktree` |
+|---|---|---|
+| Location | `.claude/worktrees/<task>` in the repository | `~/.codex/worktrees/<id>/<repo>` |
+| Starting point | Remote default branch | Primary checkout's current commit |
+| Branch | `worktree-<task>` | None; the agent creates one from the remote default branch |
+| `.env` files | Copied when listed in `.worktreeinclude` | Copied by the agent |
+| Cleanup on exit | Removes a clean, unnamed worktree; otherwise asks | None |
+
+In each repository where you use Claude Code worktrees, add `.claude/worktrees/` to `.gitignore`. To have Claude Code copy `.env` files itself, also add a `.worktreeinclude` file like the one in this repository.
+
+Agents push the task branch and open the pull request. Merging stays with you. Once a pull request is closed, merged or not, the next task in that repository cleans up its worktree and local branch, or you can ask for the cleanup at any time. When Claude Code asks on exit, keep the worktree until its pull request is closed.
 
 ## Bootstrap another repository
 
