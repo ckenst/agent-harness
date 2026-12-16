@@ -11,7 +11,7 @@ description: Use Vibium for browser automation, UI verification, and browser-bas
 2. Prefer the repository's documented command or package script.
 3. Otherwise check for a project-local Vibium executable, then `vibium` on `PATH`, and then a configured `VIBIUM_BIN_PATH` where supported.
 4. Run `vibium --help` or the resolved project's help command before assuming flags or subcommands.
-5. If Vibium is unavailable, stop and report it. Do not silently install or substitute Playwright, Selenium, Puppeteer, or another framework.
+5. If Vibium is unavailable, stop the browser task, report it, and suggest installing Vibium separately using its current official installation documentation. The harness bundles this skill, not the CLI or browser. Do not silently install or substitute Playwright, Selenium, Puppeteer, or another framework.
 
 ## Automate
 

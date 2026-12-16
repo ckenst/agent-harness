@@ -9,7 +9,7 @@ description: Use Mailinator CLI for inbox inspection, message retrieval, verific
 
 1. Read repository guidance and locate existing Mailinator scripts or configuration.
 2. Resolve the repository's documented command first, then `mailinator-cli` on `PATH`.
-3. Run the resolved command's `--help` before assuming options. If unavailable, report that state; do not substitute another email service or invent an installation command.
+3. Run the resolved command's `--help` before assuming options. If unavailable, report that state and suggest installing Mailinator CLI separately using its current official installation documentation. The harness bundles this skill, not the CLI. Do not substitute another email service or invent an installation command.
 4. Use `MAILINATOR_API_KEY` or the CLI's supported credential store for private access. Never place a token in a command argument, source file, transcript, generated file, or test fixture.
 5. Never print environment contents or credential-store contents. Redact tokens from error output.
 

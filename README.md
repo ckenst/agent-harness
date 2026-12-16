@@ -8,7 +8,7 @@ This repository is the canonical source for portable personal policies and reusa
 - Python 3.9 or newer on `PATH`
 - POSIX shell on macOS; PowerShell on Windows
 
-The installer detects the operating system for reporting. Vibium and Mailinator CLI are optional and are only detected; installation never downloads or configures them.
+The installer detects the operating system for reporting. Vibium and Mailinator CLI are optional, separately installed tools. The harness installs their agent skills; install each CLI separately when you need its browser or inbox workflow, following its current official installation documentation. Verification checks whether `vibium` and `mailinator-cli` are on `PATH`; a missing result does not rule out a project-local installation. The harness never downloads or configures either CLI.
 
 ## Privacy and security
 
